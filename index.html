@@ -105,24 +105,27 @@
                 </div>
             </div>
 
-            <!-- 주차 이동 네비게이션 (서리 낀 반투명 바) -->
+            <!-- 기간 이동 네비게이션 (랭킹/운동기록: 주차, 정기행사: 월 단위) -->
             <div class="flex items-center justify-between bg-sky-950/50 border border-cyan-300/20 rounded-2xl p-2.5 backdrop-blur-md mt-1 relative z-10 shadow-inner">
-                <button type="button" onclick="changeWeek(-1)" class="w-8 h-8 rounded-xl bg-cyan-500/20 hover:bg-cyan-400/30 border border-cyan-300/25 flex items-center justify-center text-cyan-100 transition active:scale-95 cursor-pointer">
+                <button type="button" onclick="changePeriod(-1)" class="w-8 h-8 rounded-xl bg-cyan-500/20 hover:bg-cyan-400/30 border border-cyan-300/25 flex items-center justify-center text-cyan-100 transition active:scale-95 cursor-pointer">
                     <i class="fa-solid fa-chevron-left text-xs"></i>
                 </button>
-                <span id="currentWeekDisplay" class="font-semibold text-sm tracking-wide text-sky-50">주차 계산 중...</span>
-                <button type="button" onclick="changeWeek(1)" class="w-8 h-8 rounded-xl bg-cyan-500/20 hover:bg-cyan-400/30 border border-cyan-300/25 flex items-center justify-center text-cyan-100 transition active:scale-95 cursor-pointer">
+                <span id="currentWeekDisplay" class="font-semibold text-sm tracking-wide text-sky-50">기간 계산 중...</span>
+                <button type="button" onclick="changePeriod(1)" class="w-8 h-8 rounded-xl bg-cyan-500/20 hover:bg-cyan-400/30 border border-cyan-300/25 flex items-center justify-center text-cyan-100 transition active:scale-95 cursor-pointer">
                     <i class="fa-solid fa-chevron-right text-xs"></i>
                 </button>
             </div>
 
-            <!-- 탭 메뉴 -->
-            <div class="flex bg-slate-950/40 border border-cyan-300/20 p-1 rounded-xl mt-3 text-xs font-semibold relative z-10 backdrop-blur-sm">
+            <!-- 탭 메뉴 (랭킹보드 / 운동기록 / 정기행사) -->
+            <div class="flex bg-slate-950/40 border border-cyan-300/20 p-1 rounded-xl mt-3 text-xs font-semibold relative z-10 backdrop-blur-sm gap-1">
                 <button type="button" id="tabLeaderboardBtn" onclick="switchTab('leaderboard')" class="flex-1 py-2 rounded-lg text-center transition bg-gradient-to-r from-white to-sky-50 text-sky-900 shadow-sm font-bold cursor-pointer">
                     <i class="fa-solid fa-ranking-star mr-1 text-cyan-600"></i> 랭킹보드
                 </button>
                 <button type="button" id="tabTeamBtn" onclick="switchTab('team')" class="flex-1 py-2 rounded-lg text-center transition text-sky-100/80 hover:text-white cursor-pointer">
                     <i class="fa-solid fa-users mr-1"></i> 운동기록
+                </button>
+                <button type="button" id="tabRegularBtn" onclick="switchTab('regular')" class="flex-1 py-2 rounded-lg text-center transition text-sky-100/80 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-clipboard-user mr-1"></i> 정기행사
                 </button>
             </div>
         </header>
@@ -251,6 +254,86 @@
                 </div>
 
                 <div id="memberList" class="space-y-3"></div>
+            </section>
+
+            <!-- VIEW 3: 모임 총원 월단위 정기행사 출석부 (챌린지 인원·점수와 완전 별도) -->
+            <section id="viewRegularAttendance" class="space-y-4 hidden">
+                <!-- 상단 출석 요약 배너 카드 -->
+                <div class="snow-cap-top bg-gradient-to-br from-slate-900 via-sky-900 to-cyan-900 rounded-2xl p-4 pt-5 text-white shadow-lg shadow-cyan-950/20 border border-cyan-300/35 relative overflow-hidden">
+                    <div class="flex items-start justify-between gap-2 relative z-10">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="bg-cyan-300 text-sky-950 text-[10px] font-black px-2 py-0.5 rounded-full">챌린지 별도 관리</span>
+                                <span id="regMonthBadge" class="text-[11px] text-cyan-200 font-bold">이번 달 정기행사</span>
+                            </div>
+                            <h2 class="text-lg font-black tracking-tight mt-1.5 flex items-center gap-2">
+                                <span>정기행사 출석부</span>
+                            </h2>
+                            <p class="text-[11px] text-cyan-100/80 mt-0.5">정기행사 월1회 필수입니다.</p>
+                        </div>
+                        <button type="button" onclick="copyAbsentReport()" class="shrink-0 bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-cyan-200/40 text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition cursor-pointer backdrop-blur-sm" title="참석/미참석 현황 텍스트 복사">
+                            <i class="fa-regular fa-copy"></i> 명단 복사
+                        </button>
+                    </div>
+
+                    <!-- 인원 현황 카운터 3칸 -->
+                    <div class="grid grid-cols-3 gap-2 mt-3.5 relative z-10">
+                        <div class="bg-slate-950/45 border border-cyan-300/20 rounded-xl p-2.5 text-center">
+                            <span class="text-[10px] text-sky-200/80 font-semibold block">모임 총원</span>
+                            <span id="regTotalCount" class="text-lg font-black text-white">0명</span>
+                        </div>
+                        <div class="bg-emerald-950/55 border border-emerald-400/30 rounded-xl p-2.5 text-center">
+                            <span class="text-[10px] text-emerald-200 font-semibold block">정기행사 참석</span>
+                            <span id="regAttendedCount" class="text-lg font-black text-emerald-300">0명</span>
+                        </div>
+                        <div class="bg-rose-950/60 border border-rose-400/35 rounded-xl p-2.5 text-center">
+                            <span class="text-[10px] text-rose-200 font-semibold block">미참석</span>
+                            <span id="regAbsentCount" class="text-lg font-black text-rose-300">0명</span>
+                        </div>
+                    </div>
+
+                    <i class="fa-regular fa-snowflake absolute -right-4 -bottom-4 text-7xl text-cyan-200/10 pointer-events-none"></i>
+                </div>
+
+                <!-- 미참석자 집중 표시 박스 -->
+                <div id="absentSummaryCard" class="frost-card rounded-2xl p-3.5 border-rose-200/90 bg-rose-50/75 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-rose-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-xmark text-rose-600"></i> 해당 월 정기행사 미참석자
+                        </span>
+                        <span id="absentSummaryBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
+                            0명 미참석
+                        </span>
+                    </div>
+                    <div id="absentMembersList" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+                </div>
+
+                <!-- 관리자 전용: 모임 총원 추가 / 챌린지 인원 가져오기 / 일괄 체크 -->
+                <div id="adminRegularAddContainer"></div>
+
+                <!-- 검색/필터 바 -->
+                <div class="frost-card rounded-2xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex bg-sky-100/90 border border-sky-200 p-0.5 rounded-xl text-[11px] font-bold">
+                            <button type="button" id="regFilterAllBtn" onclick="setRegularFilter('all')" class="px-2.5 py-1 rounded-lg bg-white text-sky-900 shadow-2xs font-extrabold transition cursor-pointer">
+                                전체
+                            </button>
+                            <button type="button" id="regFilterAbsentBtn" onclick="setRegularFilter('absent')" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-rose-700 transition cursor-pointer">
+                                미참석만
+                            </button>
+                            <button type="button" id="regFilterAttendedBtn" onclick="setRegularFilter('attended')" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-emerald-700 transition cursor-pointer">
+                                참석만
+                            </button>
+                        </div>
+                        <div class="relative flex-1 min-w-[120px]">
+                            <i class="fa-solid fa-magnifying-glass text-[10px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="regSearchInput" oninput="setRegularSearch(this.value)" placeholder="이름 검색"
+                                class="w-full pl-7 pr-2.5 py-1 text-xs bg-white/95 border border-sky-200 rounded-xl focus:outline-none focus:border-cyan-500">
+                        </div>
+                    </div>
+
+                    <div id="regularMemberList" class="space-y-2"></div>
+                </div>
             </section>
         </main>
 
@@ -464,12 +547,22 @@
         window.isSuperAdmin = false;
         window.isCloudConnected = false; 
         window.currentWeekOffset = 0;
-        window.activeTab = 'leaderboard'; 
+        window.currentMonthOffset = 0; // 정기행사 월 단위 이동 오프셋
+        window.activeTab = 'leaderboard'; // 'leaderboard' | 'team' | 'regular'
         window.leaderboardMode = 'team'; // 'team' | 'individual'
         window.individualBasis = 'total'; // 'total' | 'week'
         window.currentTeamId = 1; 
         window.teamData = { 1: [], 2: [], 3: [], 4: [], 5: [] };
         window.teamNames = { 1: '', 2: '', 3: '', 4: '', 5: '' };
+
+        // 모임 총원 월단위 정기행사 출석 데이터 (챌린지 인원·점수와 완전 별도)
+        // 구조: { members: [{ id, name, note }], attendance: { "YYYY-MM": { [memberId]: true } } }
+        window.regularClubData = {
+            members: [],
+            attendance: {}
+        };
+        window.regularFilterMode = 'all'; // 'all' | 'absent' | 'attended'
+        window.regularSearchQuery = '';
 
         // 챌린지 기간 설정: 2026년 11월 23일 ~ 2026년 12월 18일
         const CHALLENGE_START_DATE = new Date(2026, 10, 23); // 11월 23일
@@ -490,7 +583,39 @@
                     window.teamNames = { ...window.teamNames, ...parsedNames };
                 }
             }
+            const cachedRegular = localStorage.getItem('dandelion_regular_club_v1');
+            if (cachedRegular) {
+                const parsedRegular = JSON.parse(cachedRegular);
+                if (parsedRegular && typeof parsedRegular === 'object') {
+                    window.regularClubData = {
+                        members: Array.isArray(parsedRegular.members) ? parsedRegular.members : [],
+                        attendance: parsedRegular.attendance && typeof parsedRegular.attendance === 'object' ? parsedRegular.attendance : {}
+                    };
+                }
+            }
         } catch (e) {}
+
+        function sanitizeRegularClubData() {
+            if (!window.regularClubData || typeof window.regularClubData !== 'object') {
+                window.regularClubData = { members: [], attendance: {} };
+            }
+            if (!Array.isArray(window.regularClubData.members)) {
+                window.regularClubData.members = window.regularClubData.members && typeof window.regularClubData.members === 'object'
+                    ? Object.values(window.regularClubData.members)
+                    : [];
+            }
+            window.regularClubData.members = window.regularClubData.members
+                .filter(m => m && typeof m === 'object' && m.name)
+                .map(m => ({
+                    id: m.id || (Date.now() + Math.floor(Math.random() * 10000)),
+                    name: String(m.name).trim(),
+                    note: typeof m.note === 'string' ? m.note.trim() : ''
+                }));
+
+            if (!window.regularClubData.attendance || typeof window.regularClubData.attendance !== 'object') {
+                window.regularClubData.attendance = {};
+            }
+        }
 
         function sanitizeTeamData() {
             if (!window.teamData || typeof window.teamData !== 'object') {
@@ -535,6 +660,7 @@
             if (window.currentTeamId < 1 || window.currentTeamId > TOTAL_TEAMS) {
                 window.currentTeamId = 1;
             }
+            sanitizeRegularClubData();
         }
 
         function getTeamDisplayName(teamId, includeDefaultSuffix = false) {
@@ -593,6 +719,17 @@
         function getWeekKeyForOffset(weekOffset = window.currentWeekOffset) {
             const dates = getWeekDates(weekOffset);
             return dates[0].fullDateStr;
+        }
+
+        // 월 단위 키 및 라벨 계산 함수 (정기행사 출석부 전용)
+        function getMonthInfoForOffset(monthOffset = window.currentMonthOffset) {
+            const now = new Date();
+            const target = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+            const year = target.getFullYear();
+            const month = target.getMonth() + 1;
+            const key = `${year}-${String(month).padStart(2, '0')}`;
+            const label = `${year}년 ${month}월`;
+            return { year, month, key, label };
         }
 
         function isMemberRegularRunChecked(member, weekKey) {
@@ -766,8 +903,12 @@
             return `${mon.month}월 ${mon.date}일 ~ ${sun.month}월 ${sun.date}일`;
         }
 
-        function changeWeek(delta) {
-            window.currentWeekOffset += delta;
+        function changePeriod(delta) {
+            if (window.activeTab === 'regular') {
+                window.currentMonthOffset += delta;
+            } else {
+                window.currentWeekOffset += delta;
+            }
             render();
         }
 
@@ -775,20 +916,22 @@
             window.activeTab = tab;
             const btnBoard = document.getElementById('tabLeaderboardBtn');
             const btnTeam = document.getElementById('tabTeamBtn');
+            const btnRegular = document.getElementById('tabRegularBtn');
             const viewBoard = document.getElementById('viewLeaderboard');
             const viewTeam = document.getElementById('viewTeamInput');
+            const viewRegular = document.getElementById('viewRegularAttendance');
 
-            if (tab === 'leaderboard') {
-                btnBoard.className = "flex-1 py-2 rounded-lg text-center transition bg-gradient-to-r from-white to-sky-50 text-sky-900 shadow-sm font-bold cursor-pointer";
-                btnTeam.className = "flex-1 py-2 rounded-lg text-center transition text-sky-100/80 hover:text-white cursor-pointer";
-                viewBoard.classList.remove('hidden');
-                viewTeam.classList.add('hidden');
-            } else {
-                btnTeam.className = "flex-1 py-2 rounded-lg text-center transition bg-gradient-to-r from-white to-sky-50 text-sky-900 shadow-sm font-bold cursor-pointer";
-                btnBoard.className = "flex-1 py-2 rounded-lg text-center transition text-sky-100/80 hover:text-white cursor-pointer";
-                viewTeam.classList.remove('hidden');
-                viewBoard.classList.add('hidden');
-            }
+            const activeClass = "flex-1 py-2 rounded-lg text-center transition bg-gradient-to-r from-white to-sky-50 text-sky-900 shadow-sm font-bold cursor-pointer";
+            const inactiveClass = "flex-1 py-2 rounded-lg text-center transition text-sky-100/80 hover:text-white cursor-pointer";
+
+            btnBoard.className = tab === 'leaderboard' ? activeClass : inactiveClass;
+            btnTeam.className = tab === 'team' ? activeClass : inactiveClass;
+            btnRegular.className = tab === 'regular' ? activeClass : inactiveClass;
+
+            viewBoard.classList.toggle('hidden', tab !== 'leaderboard');
+            viewTeam.classList.toggle('hidden', tab !== 'team');
+            viewRegular.classList.toggle('hidden', tab !== 'regular');
+
             render();
         }
 
@@ -834,7 +977,14 @@
             sanitizeTeamData();
 
             const currentWeekDisplay = document.getElementById('currentWeekDisplay');
-            if (currentWeekDisplay) currentWeekDisplay.innerText = getWeekLabel(window.currentWeekOffset);
+            if (currentWeekDisplay) {
+                if (window.activeTab === 'regular') {
+                    const monthInfo = getMonthInfoForOffset(window.currentMonthOffset);
+                    currentWeekDisplay.innerText = `${monthInfo.label} (월간 정기행사)`;
+                } else {
+                    currentWeekDisplay.innerText = getWeekLabel(window.currentWeekOffset);
+                }
+            }
             
             renderTeamSelector();
 
@@ -941,6 +1091,7 @@
             const individualRankings = getAllIndividualRankings();
             renderLeaderboard(rankings, individualRankings);
             renderTeamDetail(rankings);
+            renderRegularAttendanceView();
         }
 
         window.render = render; 
@@ -1081,7 +1232,6 @@
             return rankings;
         }
 
-        // 전체 개인 랭킹 계산 함수 (운동횟수 무관, 오직 점수로만 순위 및 공동순위 산정)
         function getAllIndividualRankings() {
             sanitizeTeamData();
             const dates = getWeekDates(window.currentWeekOffset);
@@ -1165,14 +1315,12 @@
 
             const isWeekMode = window.individualBasis === 'week';
 
-            // 횟수 상관없이 오직 점수로만 내림차순 정렬
             list.sort((a, b) => {
                 const scoreA = isWeekMode ? a.weekScore : a.totalScore;
                 const scoreB = isWeekMode ? b.weekScore : b.totalScore;
                 return scoreB - scoreA;
             });
 
-            // 점수가 같으면 공동순위 부여
             for (let i = 0; i < list.length; i++) {
                 if (i > 0) {
                     const prev = list[i - 1];
@@ -1397,7 +1545,6 @@
             individualRankings.forEach((runner) => {
                 const rank = runner.rank;
                 const rankLabel = runner.isTied ? `공동 ${rank}위` : `${rank}위`;
-                // 고정 너비(w-[68px] shrink-0)를 주어 '1위'와 '공동 N위'가 달라도 이름 시작 라인을 일직선으로 정렬
                 let rankBadgeHtml = `<span class="w-[68px] text-left text-[11px] font-extrabold text-slate-500 shrink-0">${rankLabel}</span>`;
                 let cardStyle = "bg-white/75 border-sky-100/90 hover:bg-white/95";
 
@@ -1666,6 +1813,450 @@
             });
         }
 
+        // ==========================================
+        // 모임 총원 월단위 정기행사 출석부 기능
+        // ==========================================
+        function isRegularMemberAttended(memberId, monthKey) {
+            if (!window.regularClubData || !window.regularClubData.attendance) return false;
+            const monthMap = window.regularClubData.attendance[monthKey];
+            return Boolean(monthMap && monthMap[memberId]);
+        }
+
+        function setRegularFilter(filterMode) {
+            window.regularFilterMode = filterMode;
+            renderRegularAttendanceView();
+        }
+
+        function setRegularSearch(query) {
+            window.regularSearchQuery = String(query || '').trim();
+            renderRegularAttendanceView();
+        }
+
+        function renderRegularAttendanceView() {
+            sanitizeRegularClubData();
+            const monthInfo = getMonthInfoForOffset(window.currentMonthOffset);
+            const monthKey = monthInfo.key;
+            const monthLabel = monthInfo.label;
+
+            const regMonthBadge = document.getElementById('regMonthBadge');
+            if (regMonthBadge) {
+                regMonthBadge.innerText = `${monthLabel} 정기행사`;
+            }
+
+            // 가나다순 정렬된 모임 총원 목록
+            const allMembers = [...window.regularClubData.members].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+            const attendedMembers = allMembers.filter(m => isRegularMemberAttended(m.id, monthKey));
+            const absentMembers = allMembers.filter(m => !isRegularMemberAttended(m.id, monthKey));
+
+            const totalEl = document.getElementById('regTotalCount');
+            const attendedEl = document.getElementById('regAttendedCount');
+            const absentEl = document.getElementById('regAbsentCount');
+            if (totalEl) totalEl.innerText = `${allMembers.length}명`;
+            if (attendedEl) attendedEl.innerText = `${attendedMembers.length}명`;
+            if (absentEl) absentEl.innerText = `${absentMembers.length}명`;
+
+            // 미참석자 요약 카드 렌더링
+            const absentBadge = document.getElementById('absentSummaryBadge');
+            const absentListEl = document.getElementById('absentMembersList');
+            if (absentBadge) {
+                if (allMembers.length === 0) {
+                    absentBadge.innerText = '총원 미등록';
+                    absentBadge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200';
+                } else if (absentMembers.length === 0) {
+                    absentBadge.innerText = '전원 참석 🎉';
+                    absentBadge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200';
+                } else {
+                    absentBadge.innerText = `${absentMembers.length}명 미참석`;
+                    absentBadge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200';
+                }
+            }
+
+            if (absentListEl) {
+                if (allMembers.length === 0) {
+                    absentListEl.innerHTML = `<span class="text-xs text-slate-400">모임 총원을 먼저 등록해 주세요.</span>`;
+                } else if (absentMembers.length === 0) {
+                    absentListEl.innerHTML = `<span class="text-xs font-bold text-emerald-700">${monthLabel} 정기행사에 모임 총원이 모두 참석했습니다! 👏</span>`;
+                } else {
+                    absentListEl.innerHTML = absentMembers.map(m => `
+                        <span class="inline-flex items-center gap-1 bg-white text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-extrabold shadow-2xs">
+                            <i class="fa-solid fa-circle-exclamation text-[10px] text-rose-500"></i> ${escapeHtml(m.name)}
+                        </span>
+                    `).join('');
+                }
+            }
+
+            // 관리자용 컨트롤 영역 (총원 추가 + 챌린지 인원 가져오기 + 전체 참석)
+            const adminRegContainer = document.getElementById('adminRegularAddContainer');
+            if (adminRegContainer) {
+                if (window.isAdminAuthenticated) {
+                    adminRegContainer.innerHTML = `
+                        <div class="frost-card p-3.5 rounded-2xl space-y-2.5 border-cyan-200">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="text-[11px] font-extrabold text-sky-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-gear text-cyan-600"></i> 모임 총원 관리 (챌린지 별도)
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="importChallengeMembersToRegular()" class="text-[10px] font-extrabold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-200 px-2 py-1 rounded-lg transition cursor-pointer" title="현재 챌린지에 등록된 팀원 이름을 모임 총원으로 한 번에 가져옵니다">
+                                        <i class="fa-solid fa-file-import mr-0.5"></i> 챌린지 인원 불러오기
+                                    </button>
+                                    ${allMembers.length > 0 ? `
+                                        <button type="button" onclick="markAllRegularAttendance(true)" class="text-[10px] font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-1 rounded-lg transition cursor-pointer">
+                                            전체 참석
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="text" id="newRegularMemberInput" placeholder="모임 회원 이름 입력 (예: 김민들레)" 
+                                    class="flex-1 px-3.5 py-2 text-sm bg-white/95 border border-sky-200 rounded-xl focus:outline-none focus:border-cyan-500 transition shadow-2xs">
+                                <button type="button" onclick="addRegularMember()" class="bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm active:scale-95 flex items-center gap-1 shrink-0 cursor-pointer">
+                                    <i class="fa-solid fa-user-plus text-[11px]"></i> 회원 추가
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    const regInput = document.getElementById('newRegularMemberInput');
+                    if (regInput) {
+                        regInput.addEventListener('keypress', (e) => {
+                            if (e.key === 'Enter') addRegularMember();
+                        });
+                    }
+                } else {
+                    adminRegContainer.innerHTML = '';
+                }
+            }
+
+            // 필터 버튼 스타일 갱신
+            const btnAll = document.getElementById('regFilterAllBtn');
+            const btnAbsent = document.getElementById('regFilterAbsentBtn');
+            const btnAttended = document.getElementById('regFilterAttendedBtn');
+            if (btnAll && btnAbsent && btnAttended) {
+                btnAll.className = window.regularFilterMode === 'all'
+                    ? "px-2.5 py-1 rounded-lg bg-white text-sky-900 shadow-2xs font-extrabold transition cursor-pointer"
+                    : "px-2.5 py-1 rounded-lg text-slate-500 hover:text-sky-800 transition cursor-pointer";
+                btnAbsent.className = window.regularFilterMode === 'absent'
+                    ? "px-2.5 py-1 rounded-lg bg-white text-rose-700 shadow-2xs font-extrabold transition cursor-pointer"
+                    : "px-2.5 py-1 rounded-lg text-slate-500 hover:text-rose-700 transition cursor-pointer";
+                btnAttended.className = window.regularFilterMode === 'attended'
+                    ? "px-2.5 py-1 rounded-lg bg-white text-emerald-700 shadow-2xs font-extrabold transition cursor-pointer"
+                    : "px-2.5 py-1 rounded-lg text-slate-500 hover:text-emerald-700 transition cursor-pointer";
+            }
+
+            // 필터링 + 검색 적용
+            let filteredMembers = allMembers;
+            if (window.regularFilterMode === 'absent') {
+                filteredMembers = absentMembers;
+            } else if (window.regularFilterMode === 'attended') {
+                filteredMembers = attendedMembers;
+            }
+            if (window.regularSearchQuery) {
+                const q = window.regularSearchQuery.toLowerCase();
+                filteredMembers = filteredMembers.filter(m => m.name.toLowerCase().includes(q));
+            }
+
+            const listContainer = document.getElementById('regularMemberList');
+            if (!listContainer) return;
+
+            if (allMembers.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 text-xs">
+                        등록된 모임 총원이 없습니다.<br>
+                        ${window.isAdminAuthenticated ? '위 입력창에서 회원을 추가하거나 [챌린지 인원 불러오기]를 눌러주세요.' : '관리자(ADMIN) 로그인 후 모임 총원을 등록할 수 있습니다.'}
+                    </div>
+                `;
+                return;
+            }
+
+            if (filteredMembers.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-6 text-slate-400 text-xs">
+                        조건에 해당하는 회원이 없습니다.
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = '';
+            filteredMembers.forEach((member, index) => {
+                const isAttended = isRegularMemberAttended(member.id, monthKey);
+                const row = document.createElement('div');
+                row.className = isAttended
+                    ? "p-3 rounded-xl border border-emerald-200/90 bg-emerald-50/55 flex items-center justify-between gap-2 transition"
+                    : "p-3 rounded-xl border border-rose-200/90 bg-white/90 flex items-center justify-between gap-2 transition";
+
+                const statusBadge = isAttended
+                    ? `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 bg-emerald-100/90 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                           <i class="fa-solid fa-check"></i> 참석
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">
+                           <i class="fa-solid fa-xmark"></i> 미참석
+                       </span>`;
+
+                let rightControls = '';
+                if (window.isAdminAuthenticated) {
+                    rightControls = `
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="toggleRegularMemberAttendance(${member.id})"
+                                class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition active:scale-95 flex items-center gap-1.5 border shadow-2xs cursor-pointer ${
+                                    isAttended
+                                        ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-400'
+                                        : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+                                }">
+                                <i class="fa-solid ${isAttended ? 'fa-check-circle' : 'fa-circle-xmark'}"></i>
+                                <span>${isAttended ? '참석' : '미참석'}</span>
+                            </button>
+                            ${window.isSuperAdmin ? `
+                                <button type="button" onclick="deleteRegularMember(${member.id})" class="text-slate-400 hover:text-rose-600 text-xs p-1.5 transition cursor-pointer" title="모임 총원에서 삭제">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    `;
+                } else {
+                    rightControls = statusBadge;
+                }
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-6 h-6 rounded-lg text-[11px] font-extrabold flex items-center justify-center shrink-0 ${
+                            isAttended ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'
+                        }">
+                            ${index + 1}
+                        </span>
+                        <span class="font-extrabold text-sm text-slate-800 truncate">${escapeHtml(member.name)}</span>
+                    </div>
+                    <div class="shrink-0">
+                        ${rightControls}
+                    </div>
+                `;
+                listContainer.appendChild(row);
+            });
+        }
+
+        function addRegularMember() {
+            if (!window.isAdminAuthenticated) {
+                showToast("관리자 권한이 필요합니다.", "warn");
+                return;
+            }
+            if (typeof window.checkRealtimeConnection === 'function' && !window.checkRealtimeConnection()) {
+                showToast("⚠️ DB 연결 상태를 확인 후 시도해 주세요.", "warn");
+                return;
+            }
+
+            const input = document.getElementById('newRegularMemberInput');
+            const name = input ? input.value.trim() : '';
+            if (!name) return;
+
+            sanitizeRegularClubData();
+            const exists = window.regularClubData.members.some(m => m.name === name);
+            if (exists) {
+                showToast(`'${name}' 회원은 이미 모임 총원에 등록되어 있습니다.`, "warn");
+                return;
+            }
+
+            window.regularClubData.members.push({
+                id: Date.now() + Math.floor(Math.random() * 10000),
+                name: name,
+                note: ''
+            });
+
+            if (input) input.value = '';
+            renderRegularAttendanceView();
+
+            if (typeof window.saveRegularCloudData === 'function') {
+                window.saveRegularCloudData();
+            }
+            showToast(`모임 총원에 '${name}' 회원이 추가되었습니다.`);
+        }
+
+        function importChallengeMembersToRegular() {
+            if (!window.isAdminAuthenticated) {
+                showToast("관리자 권한이 필요합니다.", "warn");
+                return;
+            }
+            if (typeof window.checkRealtimeConnection === 'function' && !window.checkRealtimeConnection()) {
+                showToast("⚠️ DB 연결 상태를 확인 후 시도해 주세요.", "warn");
+                return;
+            }
+
+            sanitizeTeamData();
+            const existingNames = new Set(window.regularClubData.members.map(m => m.name));
+            let addedCount = 0;
+
+            for (let tId = 1; tId <= TOTAL_TEAMS; tId++) {
+                const teamMembers = window.teamData[tId] || [];
+                teamMembers.forEach(tm => {
+                    const cleanName = tm && tm.name ? String(tm.name).trim() : '';
+                    if (cleanName && !existingNames.has(cleanName)) {
+                        existingNames.add(cleanName);
+                        window.regularClubData.members.push({
+                            id: Date.now() + Math.floor(Math.random() * 100000) + addedCount,
+                            name: cleanName,
+                            note: ''
+                        });
+                        addedCount++;
+                    }
+                });
+            }
+
+            if (addedCount === 0) {
+                showToast("새로 불러올 챌린지 팀원이 없습니다. (모두 등록됨)", "info");
+                return;
+            }
+
+            renderRegularAttendanceView();
+            if (typeof window.saveRegularCloudData === 'function') {
+                window.saveRegularCloudData();
+            }
+            showToast(`챌린지 인원 ${addedCount}명을 모임 총원에 추가했습니다!`);
+        }
+
+        function toggleRegularMemberAttendance(memberId) {
+            if (!window.isAdminAuthenticated) {
+                showToast("관리자 권한이 필요합니다.", "warn");
+                return;
+            }
+            if (typeof window.checkRealtimeConnection === 'function' && !window.checkRealtimeConnection()) {
+                showToast("⚠️ DB 연결 상태를 확인 후 시도해 주세요.", "warn");
+                return;
+            }
+
+            sanitizeRegularClubData();
+            const monthInfo = getMonthInfoForOffset(window.currentMonthOffset);
+            const monthKey = monthInfo.key;
+            const member = window.regularClubData.members.find(m => String(m.id) === String(memberId));
+            if (!member) return;
+
+            if (!window.regularClubData.attendance[monthKey] || typeof window.regularClubData.attendance[monthKey] !== 'object') {
+                window.regularClubData.attendance[monthKey] = {};
+            }
+
+            const nextAttended = !Boolean(window.regularClubData.attendance[monthKey][member.id]);
+            if (nextAttended) {
+                window.regularClubData.attendance[monthKey][member.id] = true;
+            } else {
+                delete window.regularClubData.attendance[monthKey][member.id];
+            }
+
+            renderRegularAttendanceView();
+            if (typeof window.saveRegularCloudData === 'function') {
+                window.saveRegularCloudData();
+            }
+            showToast(`${member.name} (${monthInfo.label}) 정기행사 ${nextAttended ? '참석 체크' : '미참석 처리'}`);
+        }
+
+        function markAllRegularAttendance(attendedState) {
+            if (!window.isAdminAuthenticated) {
+                showToast("관리자 권한이 필요합니다.", "warn");
+                return;
+            }
+            if (typeof window.checkRealtimeConnection === 'function' && !window.checkRealtimeConnection()) {
+                showToast("⚠️ DB 연결 상태를 확인 후 시도해 주세요.", "warn");
+                return;
+            }
+
+            sanitizeRegularClubData();
+            const monthInfo = getMonthInfoForOffset(window.currentMonthOffset);
+            const monthKey = monthInfo.key;
+            if (!window.regularClubData.attendance[monthKey]) {
+                window.regularClubData.attendance[monthKey] = {};
+            }
+
+            window.regularClubData.members.forEach(m => {
+                if (attendedState) {
+                    window.regularClubData.attendance[monthKey][m.id] = true;
+                } else {
+                    delete window.regularClubData.attendance[monthKey][m.id];
+                }
+            });
+
+            renderRegularAttendanceView();
+            if (typeof window.saveRegularCloudData === 'function') {
+                window.saveRegularCloudData();
+            }
+            showToast(attendedState ? `${monthInfo.label} 모임 총원 전체 참석 처리되었습니다.` : `${monthInfo.label} 참석 체크가 초기화되었습니다.`);
+        }
+
+        function deleteRegularMember(memberId) {
+            if (!window.isSuperAdmin) {
+                showToast("⛔ 삭제 기능은 슈퍼 관리자 권한이 필요합니다.", "error");
+                return;
+            }
+            if (typeof window.checkRealtimeConnection === 'function' && !window.checkRealtimeConnection()) {
+                showToast("⚠️ 오프라인 상태에서는 삭제할 수 없습니다.", "warn");
+                return;
+            }
+
+            const target = window.regularClubData.members.find(m => String(m.id) === String(memberId));
+            const targetName = target ? target.name : '해당';
+
+            openConfirmModal(
+                "모임 총원 삭제",
+                `'${targetName}' 회원을 모임 총원 명단에서 삭제하시겠습니까? (챌린지 팀 기록에는 영향을 주지 않습니다)`,
+                () => {
+                    window.regularClubData.members = window.regularClubData.members.filter(m => String(m.id) !== String(memberId));
+                    Object.keys(window.regularClubData.attendance).forEach(mk => {
+                        if (window.regularClubData.attendance[mk]) {
+                            delete window.regularClubData.attendance[mk][memberId];
+                        }
+                    });
+                    renderRegularAttendanceView();
+                    if (typeof window.saveRegularCloudData === 'function') {
+                        window.saveRegularCloudData();
+                    }
+                    showToast(`'${targetName}' 회원이 모임 총원에서 삭제되었습니다.`);
+                },
+                true
+            );
+        }
+
+        function copyAbsentReport() {
+            sanitizeRegularClubData();
+            const monthInfo = getMonthInfoForOffset(window.currentMonthOffset);
+            const monthKey = monthInfo.key;
+            const monthLabel = monthInfo.label;
+            const allMembers = [...window.regularClubData.members].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+            const attended = allMembers.filter(m => isRegularMemberAttended(m.id, monthKey));
+            const absent = allMembers.filter(m => !isRegularMemberAttended(m.id, monthKey));
+
+            const absentText = absent.length > 0 ? absent.map(m => m.name).join(', ') : '없음 (전원 참석)';
+            const attendedText = attended.length > 0 ? attended.map(m => m.name).join(', ') : '없음';
+
+            const report = [
+                `❄️ [민들레런 월간 정기행사 출석 현황]`,
+                `📅 기준월: ${monthLabel}`,
+                `👥 총원 ${allMembers.length}명 (참석 ${attended.length}명 / 미참석 ${absent.length}명)`,
+                `✅ 참석: ${attendedText}`,
+                `❌ 미참석: ${absentText}`
+            ].join('\n');
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(report).then(() => {
+                    showToast(`${monthLabel} 정기행사 출석·미참석 명단이 복사되었습니다!`);
+                }).catch(() => {
+                    fallbackCopyText(report, monthLabel);
+                });
+            } else {
+                fallbackCopyText(report, monthLabel);
+            }
+        }
+
+        function fallbackCopyText(text, label) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`${label} 정기행사 출석·미참석 명단이 복사되었습니다!`);
+            } catch (e) {
+                showToast("복사에 실패했습니다.", "error");
+            }
+            ta.remove();
+        }
+
         function toggleWeeklyRegularRun(memberId) {
             if (!window.isAdminAuthenticated) {
                 showToast("관리자 권한이 필요합니다.", "warn");
@@ -1904,7 +2495,8 @@
             }
             const backupPayload = {
                 teamData: window.teamData,
-                teamNames: window.teamNames
+                teamNames: window.teamNames,
+                regularClubData: window.regularClubData
             };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupPayload, null, 2));
             const downloadAnchor = document.createElement('a');
@@ -1949,18 +2541,25 @@
                                     if (parsedData.teamNames && typeof parsedData.teamNames === 'object') {
                                         window.teamNames = { ...window.teamNames, ...parsedData.teamNames };
                                     }
+                                    if (parsedData.regularClubData && typeof parsedData.regularClubData === 'object') {
+                                        window.regularClubData = parsedData.regularClubData;
+                                    }
                                 } else {
                                     window.teamData = parsedData;
                                 }
                                 sanitizeTeamData();
                                 try {
                                     localStorage.setItem('dandelion_team_names_v1', JSON.stringify(window.teamNames));
+                                    localStorage.setItem('dandelion_regular_club_v1', JSON.stringify(window.regularClubData));
                                 } catch (err) {}
                                 render();
                                 for (let tId = 1; tId <= TOTAL_TEAMS; tId++) {
                                     if (typeof window.saveTeamCloudData === 'function') {
                                         window.saveTeamCloudData(tId);
                                     }
+                                }
+                                if (typeof window.saveRegularCloudData === 'function') {
+                                    window.saveRegularCloudData();
                                 }
                                 showToast("📂 백업 데이터가 성공적으로 복원되었습니다!");
                             }
@@ -2053,6 +2652,7 @@
                 isCloudAvailable = true;
                 updateDbBadge(true);
 
+                // 팀별 데이터 구독
                 for (let tId = 1; tId <= TOTAL_TEAMS; tId++) {
                     const docRef = doc(db, 'artifacts', appId, 'teams', `team_${tId}`);
                     
@@ -2084,6 +2684,27 @@
                     });
                 }
 
+                // 모임 총원 월간 정기행사 출석부 문서 구독 (챌린지 팀 데이터와 별도)
+                const regularDocRef = doc(db, 'artifacts', appId, 'club', 'regular_attendance');
+                onSnapshot(regularDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        if (data && typeof data === 'object') {
+                            window.regularClubData = {
+                                members: Array.isArray(data.members) ? data.members : [],
+                                attendance: data.attendance && typeof data.attendance === 'object' ? data.attendance : {}
+                            };
+                            try {
+                                localStorage.setItem('dandelion_regular_club_v1', JSON.stringify(window.regularClubData));
+                            } catch (e) {}
+                            if (typeof window.render === 'function') window.render();
+                            updateSyncTime();
+                        }
+                    }
+                }, (err) => {
+                    console.error("정기행사 출석부 구독 에러:", err);
+                });
+
             } catch (err) {
                 console.error("Cloud DB 초기화 오류:", err);
                 loadLocalFallback();
@@ -2100,6 +2721,10 @@
                 const savedNames = localStorage.getItem('dandelion_team_names_v1');
                 if (savedNames) {
                     window.teamNames = { ...window.teamNames, ...JSON.parse(savedNames) };
+                }
+                const savedRegular = localStorage.getItem('dandelion_regular_club_v1');
+                if (savedRegular) {
+                    window.regularClubData = JSON.parse(savedRegular);
                 }
             } catch (e) {}
             if (typeof window.render === 'function') window.render();
@@ -2174,6 +2799,29 @@
                 } catch (e) {
                     console.error("팀 구조 저장 실패:", e);
                     updateDbBadge(false);
+                }
+            }
+        };
+
+        // 모임 총원 월간 정기행사 출석 데이터 클라우드 저장
+        window.saveRegularCloudData = async function() {
+            try {
+                localStorage.setItem('dandelion_regular_club_v1', JSON.stringify(window.regularClubData));
+            } catch (e) {}
+
+            if (window.checkRealtimeConnection() && auth.currentUser) {
+                const regularDocRef = doc(db, 'artifacts', appId, 'club', 'regular_attendance');
+                try {
+                    await setDoc(regularDocRef, {
+                        members: window.regularClubData.members || [],
+                        attendance: window.regularClubData.attendance || {},
+                        updatedAt: Date.now(),
+                        updatedBy: auth.currentUser.uid
+                    });
+                    updateSyncTime();
+                } catch (e) {
+                    console.error("정기행사 출석부 저장 실패:", e);
+                    showToast("❌ 정기행사 출석부 저장에 실패했습니다.", "error");
                 }
             }
         };
